@@ -559,6 +559,6 @@ fn get_assembly_for_extended_instruction(slice: &[u8]) -> String {
 		0xFD => format!("SET 7,L"),
 		0xFE => format!("SET 7,(HL)"),
 		0xFF => format!("SET 7,A"),
-		_ => format!("This is literally impossible.")
+		_ => unreachable!(),
 	}
 }

@@ -29,64 +29,59 @@ use sdl2::rect::Rect;
 use sdl2::event::Event;
 use sdl2::keyboard::Keycode;
 
-use clap::{Arg, App};
+use clap::Parser;
+use agb_core::{HEIGHT, WIDTH};
 
-const DEFAULT_SCALE: usize = 2;
+const DEFAULT_SCALE: usize = 3;
+
+#[derive(Parser)]
+#[command(name = "agb",
+          version = "0.1.1",
+          about = "A GameBoy Emulator",
+          author = "Achille Heraud <achille@herau.io>",
+)]
+struct Args {
+	/// path to the rom file to load
+	#[arg(long, value_name = "FILE", required = true)]
+	rom: String,
+
+	/// optional path to the save ram file to load
+	#[arg(long, value_name = "FILE", required = false)]
+	ram: Option<String>,
+
+	/// start the emulator in a paused state
+	#[arg(long, short, required = false)]
+	pause: bool,
+
+	/// print data written to the serial port to stdout
+	#[arg(long = "print-serial", conflicts_with_all = &["listen", "connect"], required = false)]
+	print_serial: bool,
+
+	/// port to listen for remote connections on (for serial communication over tcp/ip)
+	#[arg(long, value_name = "PORT", conflicts_with = "connect", required = false)]
+	listen: Option<u16>,
+
+	/// ip:port of a remote host to connect to (for serial communication over tcp/ip)
+	#[arg(long, value_name = "IP:PORT", conflicts_with = "listen", required = false)]
+	connect: Option<String>,
+}
 
 fn main() {
 	/* Create and initialize gameboy */
 
 	//Parse command line arguments
-	let matches = App::new("agb")
-		.version("0.1")
-		.author("Achille Heraud <achille@heraud.xyz>")
-		.about("A GameBoy Emulator")
-		.arg(Arg::with_name("rom")
-			.long("rom")
-			.takes_value(true)
-			.value_name("FILE")
-			.required(true))
-		.arg(Arg::with_name("ram")
-			.long("ram")
-			.takes_value(true)
-			.value_name("FILE")
-			.required(false))
-		.arg(Arg::with_name("paused")
-			.long("pause")
-			.short("p")
-			.required(false))
-		.arg(Arg::with_name("print_serial")
-			.help("print data written to the serial port")
-			.long("print_serial")
-			.conflicts_with_all(&["listen", "connect"])
-			.required(false))
-		.arg(Arg::with_name("listen")
-			.help("listen for remote connections (for serial communication over tcp/ip)")
-			.long("listen")
-			.takes_value(true)
-			.value_name("PORT")
-			.conflicts_with("connect")
-			.required(false))
-		.arg(Arg::with_name("connect")
-			.help("provide to ip:port to connect to a remote host (for serial communication over tcp/ip")
-			.long("connect")
-			.takes_value(true)
-			.value_name("IP:PORT")
-			.required(false))
-		.get_matches();
+	let args = Args::parse();
 
-	let rom = read_file(matches.value_of("rom").unwrap()).expect("Could not open rom file.");
-	let ram: Option<Box<[u8]>> = if let Some(ram_path) = matches.value_of("ram") {
+	let rom = read_file(args.rom).expect("Could not open rom file.");
+	let ram: Option<Box<[u8]>> = if let Some(ram_path) = args.ram {
 		Some(read_file(ram_path).expect("failed to read ram file"))
 	}
 	else {
 		None
 	};
 
-	let start_paused: bool = matches.occurrences_of("paused") > 0;
-
 	let mut gameboy = Gameboy::new(rom, ram).expect("Failed to initialize gameboy");
-	let paused: Arc<Mutex<bool>> = Arc::new(Mutex::new(start_paused));
+	let paused: Arc<Mutex<bool>> = Arc::new(Mutex::new(args.pause));
 	gameboy.debugger.enable();
 	{
 		let paused = paused.clone();
@@ -99,52 +94,46 @@ fn main() {
 
 	let mut state: Option<Vec<u8>> = None;
 
-	if let Some(ref port_str) = matches.value_of("listen") {
+	if let Some(port) = args.listen {
 		// set up a tcp socket to accept incoming connections
-		if let Ok(port) = u16::from_str_radix(port_str, 10) {
-			let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127,0,0,1)), port);
-			let listener = TcpListener::bind(addr).unwrap();
-			let (local_sender, local_receiver) = gameboy.create_serial_channels();
+		let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127,0,0,1)), port);
+		let listener = TcpListener::bind(addr).unwrap();
+		let (local_sender, local_receiver) = gameboy.create_serial_channels();
 
-			println!("waiting for connection...");
-			let (mut stream, remote_addr) = listener.accept().unwrap();
-			println!("connected to {}", remote_addr);
+		println!("waiting for connection...");
+		let (mut stream, remote_addr) = listener.accept().unwrap();
+		println!("connected to {}", remote_addr);
 
-			stream.set_nonblocking(false).expect("failed to set tcp socket to nonblocking mode");
-			stream.set_nodelay(true).expect("failed to set tcp socket nodelay mode");
+		stream.set_nonblocking(false).expect("failed to set tcp socket to nonblocking mode");
+		stream.set_nodelay(true).expect("failed to set tcp socket nodelay mode");
 
-			//create sender thread
-			{
-				let mut stream = stream.try_clone().unwrap();
-				thread::spawn(move || {
-					let mut buffer: [u8; 1] = [0;1];
-					loop {
-						let data = local_receiver.recv().unwrap();
-						buffer[0] = data;
-						if stream.write(&buffer[..]).is_err() {
-							return;
-						}
-					}
-				});
-			}
-
-			//create receiver thread
+		//create sender thread
+		{
+			let mut stream = stream.try_clone().unwrap();
 			thread::spawn(move || {
 				let mut buffer: [u8; 1] = [0;1];
 				loop {
-					if stream.read(&mut buffer[..]).is_err() {
+					let data = local_receiver.recv().unwrap();
+					buffer[0] = data;
+					if stream.write(&buffer[..]).is_err() {
 						return;
 					}
-					local_sender.send(buffer[0]).unwrap();
 				}
 			});
 		}
-		else {
-			println!("Invalid port: port must be an integer in the range 0 to 65535.");
-			return;
-		}
+
+		//create receiver thread
+		thread::spawn(move || {
+			let mut buffer: [u8; 1] = [0;1];
+			loop {
+				if stream.read(&mut buffer[..]).is_err() {
+					return;
+				}
+				local_sender.send(buffer[0]).unwrap();
+			}
+		});
 	}
-	else if let Some(ref addr) = matches.value_of("connect") {
+	else if let Some(ref addr) = args.connect {
 		let (local_sender, local_receiver) = gameboy.create_serial_channels();
 		let addr: SocketAddr = addr.parse().unwrap();
 		println!("attempting to connect...");
@@ -180,7 +169,7 @@ fn main() {
 			}
 		});
 	}
-	else if matches.occurrences_of("print_serial") > 0 {
+	else if args.print_serial {
 		let (sender, reciever) = gameboy.create_serial_channels();
 		thread::spawn(move || {
 			loop {
@@ -222,22 +211,24 @@ fn main() {
 	let timer_subsystem = sdl_context.timer().expect("Failed to initialize sdl2 timer subsystem");
 
 	//Set resolution
-	let width: u32 = (agb_core::WIDTH * DEFAULT_SCALE) as u32;
-	let height: u32 = (agb_core::HEIGHT * DEFAULT_SCALE) as u32;
+	let width: u32 = (WIDTH * DEFAULT_SCALE) as u32;
+	let height: u32 = (HEIGHT * DEFAULT_SCALE) as u32;
 
 	let window = video_subsystem.window("agb", width, height)
 		.position_centered()
 		.opengl()
+		.resizable()
 		.build()
 		.expect("Failed to create window");
 
-	let mut renderer = window.renderer().build().unwrap();
+	let mut canvas = window.into_canvas().build().unwrap();
+	//let mut renderer = window.renderer().build().unwrap();
 	let mut event_pump = sdl_context.event_pump().unwrap();
 	let mut draw = |gameboy: &mut Gameboy| {
-		renderer.set_draw_color(Color::RGB(80, 120, 120));
-		renderer.clear();
-		const WIDTH: usize = agb_core::WIDTH;
-		const HEIGHT: usize = agb_core::HEIGHT;
+		//renderer.set_draw_color(Color::RGB(80, 120, 120));
+		//renderer.clear();
+		canvas.set_draw_color(Color::RGB(80, 120, 120));
+		canvas.clear();
 
 		let data: &mut[u8] = unsafe {
 			//#[allow(mutable_transmutes)]
@@ -246,11 +237,12 @@ fn main() {
 			std::mem::transmute::<&mut[u32], &mut[u8]>(temp)
 		};
 
-		let mut texture = renderer.create_texture_streaming(PixelFormatEnum::RGBA8888, WIDTH as u32, HEIGHT as u32).unwrap();
+		let mut texture = canvas.create_texture_streaming(PixelFormatEnum::RGBA8888, WIDTH as u32, HEIGHT as u32).unwrap();
 		let _ = texture.update(None, data, WIDTH * 4);
-		let rect: Rect = renderer.viewport();
-		let _ = renderer.copy(&texture, None, Some(rect));
-		renderer.present();
+		let rect: Rect = canvas.viewport();
+		let _ = canvas.copy(&texture, None, Some(rect));
+		canvas.present();
+		unsafe { texture.destroy(); }
 	};
 
 	//Get timer frequency
@@ -324,14 +316,14 @@ fn main() {
 }
 
 pub fn read_file<P: AsRef<Path>>(path: P) -> Result<Box<[u8]>, Error> {
-	let mut file = try!(File::open(path));
+	let mut file = File::open(path)?;
 	let mut buffer = Vec::new();
-	try!(file.read_to_end(&mut buffer));
+	file.read_to_end(&mut buffer)?;
 	Ok(buffer.into_boxed_slice())
 }
 
 ///accepts prefixes (none for base 10, 0x for hex, 0b for binary)
-///from_str_radix isn't part of a trait so it can't be generic
+///from_str_radix isn't part of a trait, so it can't be generic
 pub fn parse_u8(s: &str) -> Result<u8, ParseIntError> {
 	if s.starts_with("0x") {
 		u8::from_str_radix(&s[2..], 16)

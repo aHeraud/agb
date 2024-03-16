@@ -1,10 +1,10 @@
 use super::Gameboy;
 use super::Register;
-use gameboy::mmu::Mmu;
-use gameboy::cpu;
-use gameboy::cpu::{ZERO_FLAG_MASK, CARRY_FLAG_MASK};
-use gameboy::cpu::registers::RegisterPair;
-use gameboy::util::{wrapping_add, wrapping_sub};
+use crate::gameboy::mmu::Mmu;
+use crate::gameboy::cpu;
+use crate::gameboy::cpu::{ZERO_FLAG_MASK, CARRY_FLAG_MASK};
+use crate::gameboy::cpu::registers::RegisterPair;
+use crate::gameboy::util::{wrapping_add, wrapping_sub};
 
 
 #[derive(Copy, Clone)]
@@ -22,7 +22,7 @@ fn map_register(reg: u8) -> Register {
 		5 => Register::L,
 		6 => Register::AT_HL,
 		7 => Register::A,
-		_ => panic!("reg must be in the range 0...7"),
+		_ => panic!("reg must be in the range 0..=7"),
 	}
 }
 
@@ -103,12 +103,12 @@ impl Gameboy {
 				0x3D => self.dec_r8(Register::A),
 				0x3E => self.ld_r8_d8(Register::A),
 				0x3F => self.ccf(),
-				0x40...0x47 => self.ld_r_r(Register::B, opcode),
-				0x48...0x4F => self.ld_r_r(Register::C, opcode),
-				0x50...0x57 => self.ld_r_r(Register::D, opcode),
-				0x58...0x5F => self.ld_r_r(Register::E, opcode),
-				0x60...0x67 => self.ld_r_r(Register::H, opcode),
-				0x68...0x6F => self.ld_r_r(Register::L, opcode),
+				0x40..=0x47 => self.ld_r_r(Register::B, opcode),
+				0x48..=0x4F => self.ld_r_r(Register::C, opcode),
+				0x50..=0x57 => self.ld_r_r(Register::D, opcode),
+				0x58..=0x5F => self.ld_r_r(Register::E, opcode),
+				0x60..=0x67 => self.ld_r_r(Register::H, opcode),
+				0x68..=0x6F => self.ld_r_r(Register::L, opcode),
 				//TODO: collapse LD (HL), R into a single fn
 				0x70 => self.ld_at_hl_r8(Register::B),
 				0x71 => self.ld_at_hl_r8(Register::C),
@@ -120,15 +120,15 @@ impl Gameboy {
 				0x77 => self.ld_at_hl_r8(Register::A),
 
 				//TODO: refactor these to take a register, not an opcode
-				0x78...0x7F => self.ld_r_r(Register::A, opcode),
-				0x80...0x87 => self.add_a_r8(opcode),
-				0x88...0x8F => self.adc_a_r8(opcode),
-				0x90...0x97 => self.sub_a_r8(opcode),
-				0x98...0x9F => self.sbc_a_r8(opcode),
-				0xA0...0xA7 => self.and(opcode),
-				0xA8...0xAF => self.xor(opcode),
-				0xB0...0xB7 => self.or_r8(opcode),
-				0xB8...0xBF => self.cp_r8(opcode),
+				0x78..=0x7F => self.ld_r_r(Register::A, opcode),
+				0x80..=0x87 => self.add_a_r8(opcode),
+				0x88..=0x8F => self.adc_a_r8(opcode),
+				0x90..=0x97 => self.sub_a_r8(opcode),
+				0x98..=0x9F => self.sbc_a_r8(opcode),
+				0xA0..=0xA7 => self.and(opcode),
+				0xA8..=0xAF => self.xor(opcode),
+				0xB0..=0xB7 => self.or_r8(opcode),
+				0xB8..=0xBF => self.cp_r8(opcode),
 				0xC0 => self.ret_nz(),
 				0xC1 => self.pop_r16(RegisterPair::BC),
 				0xC2 => self.jp_conditional(Conditional::NZ),
@@ -814,7 +814,7 @@ impl Gameboy {
 		self.cpu.registers.f = zf | (!cf & cpu::CARRY_FLAG_MASK)
 	}
 
-	///[0x40...0x75] U [0x77...0x7F]: LD r1, r2
+	///[0x40..=0x75] U [0x77..=0x7F]: LD r1, r2
 	///1 M-Cycle (except 0x_6 & 0x_E which take 2 M-Cycles)
 	///Length: 1 byte
 	fn ld_r_r(&mut self, dest: Register, opcode: u8) {
@@ -823,7 +823,7 @@ impl Gameboy {
 		self.set_register(dest, val);
 	}
 
-	///0x70...0x77: LD (HL), r8
+	///0x70..=0x77: LD (HL), r8
 	///2 M-Cycles
 	fn ld_at_hl_r8(&mut self, reg: Register) {
 		let val: u8 = self.get_register(reg);
@@ -839,7 +839,7 @@ impl Gameboy {
 		self.cpu.halt = true;
 	}
 
-	///0x80...0x8F: ADD A, r8
+	///0x80..=0x8F: ADD A, r8
 	///1 M-Cycle
 	///Length: 1 byte
 	fn add_a_r8(&mut self, opcode: u8) {
@@ -847,7 +847,7 @@ impl Gameboy {
 		self.cpu.registers.a = cpu::alu::add(self.cpu.registers.a, register, &mut self.cpu.registers.f);
 	}
 
-	///0x80...0x8F: ADC A, r8
+	///0x80..=0x8F: ADC A, r8
 	///1 M-Cycle
 	///Length: 1 byte
 	fn adc_a_r8(&mut self, opcode: u8) {
@@ -865,7 +865,7 @@ impl Gameboy {
 		self.cpu.registers.a = cpu::alu::sbc(self.cpu.registers.a, register, &mut self.cpu.registers.f);
 	}
 
-	///0xA0...0xA7: AND r8
+	///0xA0..=0xA7: AND r8
 	///1 M-Cycle
 	///Length: 1 byte
 	fn and(&mut self, opcode: u8) {
@@ -873,7 +873,7 @@ impl Gameboy {
 		self.cpu.registers.a = cpu::alu::and(self.cpu.registers.a, register, &mut self.cpu.registers.f);
 	}
 
-	///0xA8...0xAF: XOR r8
+	///0xA8..=0xAF: XOR r8
 	///1 M-Cycle (except for 0xAE, XOR (HL), which takes 2)
 	///Length: 1 byte
 	fn xor(&mut self, opcode: u8) {
@@ -881,7 +881,7 @@ impl Gameboy {
 		self.cpu.registers.a = cpu::alu::xor(self.cpu.registers.a, register, &mut self.cpu.registers.f);
 	}
 
-	///0xB0...0xB7: OR R8
+	///0xB0..=0xB7: OR R8
 	///1 M-Cycle, unless the register is (HL), then 2 M-Cycles
 	///Length: 1 byte
 	fn or_r8(&mut self, opcode: u8) {
@@ -890,7 +890,7 @@ impl Gameboy {
 		self.cpu.registers.a = cpu::alu::or(self.cpu.registers.a, register, &mut self.cpu.registers.f);
 	}
 
-	///0xB8...0xBF: CP r8
+	///0xB8..=0xBF: CP r8
 	///1 M-Cycle
 	///Length: 1 byte
 	fn cp_r8(&mut self, opcode: u8) {
@@ -973,42 +973,39 @@ impl Gameboy {
 
 		let mut new_val: Option<u8> = None;
 		match opcode {
-			0x00...0x07 => new_val = Some(cpu::alu::rlc(val, &mut self.cpu.registers.f)),
-			0x08...0x0F => new_val = Some(cpu::alu::rrc(val, &mut self.cpu.registers.f)),
-			0x10...0x17 => new_val = Some(cpu::alu::rl(val, &mut self.cpu.registers.f)),
-			0x18...0x1F => new_val = Some(cpu::alu::rr(val, &mut self.cpu.registers.f)),
-			0x20...0x27 => new_val = Some(cpu::alu::sla(val, &mut self.cpu.registers.f)),
-			0x28...0x2F => new_val = Some(cpu::alu::sra(val, &mut self.cpu.registers.f)),
-			0x30...0x37 => new_val = Some(cpu::alu::swap(val, &mut self.cpu.registers.f)),
-			0x38...0x3F => new_val = Some(cpu::alu::srl(val, &mut self.cpu.registers.f)),
-			0x40...0x47 => cpu::alu::bit(val, &mut self.cpu.registers.f, 0),
-			0x48...0x4F => cpu::alu::bit(val, &mut self.cpu.registers.f, 1),
-			0x50...0x57 => cpu::alu::bit(val, &mut self.cpu.registers.f, 2),
-			0x58...0x5F => cpu::alu::bit(val, &mut self.cpu.registers.f, 3),
-			0x60...0x67 => cpu::alu::bit(val, &mut self.cpu.registers.f, 4),
-			0x68...0x6F => cpu::alu::bit(val, &mut self.cpu.registers.f, 5),
-			0x70...0x77 => cpu::alu::bit(val, &mut self.cpu.registers.f, 6),
-			0x78...0x7F => cpu::alu::bit(val, &mut self.cpu.registers.f, 7),
-			0x80...0x87 => new_val = Some(cpu::alu::res(val, 0)),
-			0x88...0x8F => new_val = Some(cpu::alu::res(val, 1)),
-			0x90...0x97 => new_val = Some(cpu::alu::res(val, 2)),
-			0x98...0x9F => new_val = Some(cpu::alu::res(val, 3)),
-			0xA0...0xA7 => new_val = Some(cpu::alu::res(val, 4)),
-			0xA8...0xAF => new_val = Some(cpu::alu::res(val, 5)),
-			0xB0...0xB7 => new_val = Some(cpu::alu::res(val, 6)),
-			0xB8...0xBF => new_val = Some(cpu::alu::res(val, 7)),
-			0xC0...0xC7 => new_val = Some(cpu::alu::set(val, 0)),
-			0xC8...0xCF => new_val = Some(cpu::alu::set(val, 1)),
-			0xD0...0xD7 => new_val = Some(cpu::alu::set(val, 2)),
-			0xD8...0xDF => new_val = Some(cpu::alu::set(val, 3)),
-			0xE0...0xE7 => new_val = Some(cpu::alu::set(val, 4)),
-			0xE8...0xEF => new_val = Some(cpu::alu::set(val, 5)),
-			0xF0...0xF7 => new_val = Some(cpu::alu::set(val, 6)),
-			0xF8...0xFF => new_val = Some(cpu::alu::set(val, 7)),
-			_ => {
-				self.cpu.registers.pc -= 1;
-				panic!("\n{:?}\nUnimlemented extended opcode {:#X}", self.cpu.registers, opcode);
-			}
+			0x00..=0x07 => new_val = Some(cpu::alu::rlc(val, &mut self.cpu.registers.f)),
+			0x08..=0x0F => new_val = Some(cpu::alu::rrc(val, &mut self.cpu.registers.f)),
+			0x10..=0x17 => new_val = Some(cpu::alu::rl(val, &mut self.cpu.registers.f)),
+			0x18..=0x1F => new_val = Some(cpu::alu::rr(val, &mut self.cpu.registers.f)),
+			0x20..=0x27 => new_val = Some(cpu::alu::sla(val, &mut self.cpu.registers.f)),
+			0x28..=0x2F => new_val = Some(cpu::alu::sra(val, &mut self.cpu.registers.f)),
+			0x30..=0x37 => new_val = Some(cpu::alu::swap(val, &mut self.cpu.registers.f)),
+			0x38..=0x3F => new_val = Some(cpu::alu::srl(val, &mut self.cpu.registers.f)),
+			0x40..=0x47 => cpu::alu::bit(val, &mut self.cpu.registers.f, 0),
+			0x48..=0x4F => cpu::alu::bit(val, &mut self.cpu.registers.f, 1),
+			0x50..=0x57 => cpu::alu::bit(val, &mut self.cpu.registers.f, 2),
+			0x58..=0x5F => cpu::alu::bit(val, &mut self.cpu.registers.f, 3),
+			0x60..=0x67 => cpu::alu::bit(val, &mut self.cpu.registers.f, 4),
+			0x68..=0x6F => cpu::alu::bit(val, &mut self.cpu.registers.f, 5),
+			0x70..=0x77 => cpu::alu::bit(val, &mut self.cpu.registers.f, 6),
+			0x78..=0x7F => cpu::alu::bit(val, &mut self.cpu.registers.f, 7),
+			0x80..=0x87 => new_val = Some(cpu::alu::res(val, 0)),
+			0x88..=0x8F => new_val = Some(cpu::alu::res(val, 1)),
+			0x90..=0x97 => new_val = Some(cpu::alu::res(val, 2)),
+			0x98..=0x9F => new_val = Some(cpu::alu::res(val, 3)),
+			0xA0..=0xA7 => new_val = Some(cpu::alu::res(val, 4)),
+			0xA8..=0xAF => new_val = Some(cpu::alu::res(val, 5)),
+			0xB0..=0xB7 => new_val = Some(cpu::alu::res(val, 6)),
+			0xB8..=0xBF => new_val = Some(cpu::alu::res(val, 7)),
+			0xC0..=0xC7 => new_val = Some(cpu::alu::set(val, 0)),
+			0xC8..=0xCF => new_val = Some(cpu::alu::set(val, 1)),
+			0xD0..=0xD7 => new_val = Some(cpu::alu::set(val, 2)),
+			0xD8..=0xDF => new_val = Some(cpu::alu::set(val, 3)),
+			0xE0..=0xE7 => new_val = Some(cpu::alu::set(val, 4)),
+			0xE8..=0xEF => new_val = Some(cpu::alu::set(val, 5)),
+			0xF0..=0xF7 => new_val = Some(cpu::alu::set(val, 6)),
+			0xF8..=0xFF => new_val = Some(cpu::alu::set(val, 7)),
+			_ => unreachable!(),
 		};
 
 		match new_val {

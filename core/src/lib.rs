@@ -1,6 +1,3 @@
-#![feature(nll)]
-
-extern crate time;
 extern crate flate2;
 extern crate serde;
 #[macro_use] extern crate serde_derive;
@@ -8,8 +5,8 @@ extern crate bincode;
 
 pub mod gameboy;
 
-pub use gameboy::Gameboy;
-pub use gameboy::joypad::Key;
+pub use crate::gameboy::Gameboy;
+pub use crate::gameboy::joypad::Key;
 
 pub const WIDTH: usize = 160;
 pub const HEIGHT: usize = 144;

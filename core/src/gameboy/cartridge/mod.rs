@@ -2,9 +2,9 @@ mod nombc;
 mod mbc1;
 mod mbc3;
 
-use gameboy::cartridge::nombc::NoMBC;
-use gameboy::cartridge::mbc1::MBC1;
-use gameboy::cartridge::mbc3::MBC3;
+use crate::gameboy::cartridge::nombc::NoMBC;
+use crate::gameboy::cartridge::mbc1::MBC1;
+use crate::gameboy::cartridge::mbc3::MBC3;
 
 pub const ROM_BANK_SIZE: usize = 0x4000;
 pub const RAM_BANK_SIZE: usize = 0x2000;
@@ -76,9 +76,9 @@ impl CartInfo {
 			return Err("Rom is too small to contain a rom header (rom is smaller than 0x150 bytes)");
 		}
 
-		let mbc_type: MBCType = try!(CartInfo::get_type(rom[0x0147]));
-		let rom_size: usize = try!(CartInfo::get_rom_size(rom[0x0148]));
-		let ram_size: usize = try!(CartInfo::get_ram_size(rom[0x0149]));
+		let mbc_type: MBCType = CartInfo::get_type(rom[0x0147])?;
+		let rom_size: usize = CartInfo::get_rom_size(rom[0x0148])?;
+		let ram_size: usize = CartInfo::get_ram_size(rom[0x0149])?;
 
 		let info = CartInfo {
 			title: String::from(""),	//TODO: Cart title
@@ -100,7 +100,7 @@ impl CartInfo {
 			0x06 => true,
 			0x09 => true,
 			0x0D => true,
-			0x0F...0x10 => true,
+			0x0F..=0x10 => true,
 			0x13 => true,
 			0x17 => true,
 			0x1B => true,
@@ -121,13 +121,13 @@ impl CartInfo {
 	fn get_type(cart_type: u8) -> Result<MBCType, & 'static str> {
 		match cart_type {
 			0x00 => Ok(MBCType::NONE),
-			0x01...0x03 => Ok(MBCType::MBC1),
-			0x05...0x06 => Ok(MBCType::MBC2),
-			0x08...0x09 => Ok(MBCType::NONE),
-			0x0B...0x0D => Ok(MBCType::MMM01),
-			0x0F...0x13 => Ok(MBCType::MBC3),
-			0x15...0x17 => Ok(MBCType::MBC4),
-			0x19...0x1E => Ok(MBCType::MBC5),
+			0x01..=0x03 => Ok(MBCType::MBC1),
+			0x05..=0x06 => Ok(MBCType::MBC2),
+			0x08..=0x09 => Ok(MBCType::NONE),
+			0x0B..=0x0D => Ok(MBCType::MMM01),
+			0x0F..=0x13 => Ok(MBCType::MBC3),
+			0x15..=0x17 => Ok(MBCType::MBC4),
+			0x19..=0x1E => Ok(MBCType::MBC5),
 			0x20 => Ok(MBCType::MBC6),
 			0x22 => Ok(MBCType::MBC7),
 			0xFC => Ok(MBCType::CAMERA),
@@ -140,7 +140,7 @@ impl CartInfo {
 
 	fn get_rom_size(rom_size: u8) -> Result<usize, & 'static str> {
 		match rom_size {
-			0x00...0x07 => Ok(0x8000 << rom_size),
+			0x00..=0x07 => Ok(0x8000 << rom_size),
 			0x52 => Ok(0x4000 * 72),
 			0x53 => Ok(0x4000 * 80),
 			0x54 => Ok(0x4000 * 96),
@@ -233,7 +233,7 @@ pub struct VirtualCartridge {
 
 impl VirtualCartridge {
 	pub fn new(rom: Box<[u8]>, ram: Option<Box<[u8]>>) -> Result<VirtualCartridge, & 'static str> {
-		let cart_info: CartInfo = try!(CartInfo::new(&rom));
+		let cart_info: CartInfo = CartInfo::new(&rom)?;
 
 		let ram = match ram {
 			Some(ram) => {
@@ -265,7 +265,7 @@ impl VirtualCartridge {
 			},
 		};
 
-		let mbc = try!(mbc);
+		let mbc = mbc?;
 
 		let cart = VirtualCartridge {
 			rom: rom,

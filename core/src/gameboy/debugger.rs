@@ -1,14 +1,14 @@
 use std::vec::Vec;
 
-use gameboy::Gameboy;
-use gameboy::cpu::registers::{ Registers, Register, RegisterPair };
-use gameboy::mmu::Mmu;
-use gameboy::assembly;
-use gameboy::ppu::Bitmap;
-use gameboy::cartridge::Cartridge;
-use gameboy::ppu::PPU;
+use crate::gameboy::Gameboy;
+use crate::gameboy::cpu::registers::{ Registers, Register, RegisterPair };
+use crate::gameboy::mmu::Mmu;
+use crate::gameboy::assembly;
+use crate::gameboy::ppu::Bitmap;
+use crate::gameboy::cartridge::Cartridge;
+use crate::gameboy::ppu::PPU;
 
-type BreakpointCallback = FnMut(Breakpoint) + Send;
+type BreakpointCallback = dyn FnMut(Breakpoint) + Send;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AccessType {
@@ -385,13 +385,13 @@ impl DebuggerInterface for Gameboy {
 	/// and to be able to set the value of DIV instead of resetting it to 0
 	fn write_memory(&mut self, address: u16, value: u8) {
 		match address {
-			0x0000...0x3FFF => {
+			0x0000..=0x3FFF => {
 				let rom = self.rom_mut();
 				if (address as usize) < rom.len() {
 					rom[address as usize] = value;
 				}
 			},
-			0x4000...0x7FFF => {
+			0x4000..=0x7FFF => {
 				let rom = self.banked_rom_mut();
 				if (address as usize) < rom.len() {
 					rom[(address as usize) - 0x4000] = value;
@@ -430,7 +430,7 @@ impl DebuggerInterface for Gameboy {
 	}
 
 	fn reset(&mut self) {
-		use gameboy::Mode;
+		use crate::gameboy::Mode;
 		let mode: Mode = match self.cart.get_cart_info().cgb {
 			true => Mode::CGB,
 			false => Mode::DMG,

@@ -1,4 +1,4 @@
-use gameboy::Mode;
+use crate::gameboy::Mode;
 
 pub mod interrupts;
 pub mod registers;

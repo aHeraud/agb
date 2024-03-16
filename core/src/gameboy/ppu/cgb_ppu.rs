@@ -1,4 +1,4 @@
-use gameboy::cpu::interrupts::InterruptLine;
+use crate::gameboy::cpu::interrupts::InterruptLine;
 use super::{PPU, VRAM_BANK_SIZE, VRAM_NUM_BANKS_CGB, OAM_SIZE, WIDTH, HEIGHT, PpuIoRegister};
 
 //TODO: VRAM BANKS? HOW DOES IT WORK???

@@ -20,20 +20,20 @@ use std::fmt;
 
 use bincode;
 
-use gameboy::mmu::Mmu;
-use gameboy::cpu::CPU;
-use gameboy::cpu::registers::Register;
-use gameboy::ppu::PPU;
-use gameboy::ppu::dmg_ppu::DmgPpu;
-use gameboy::timer::Timer;
-use gameboy::cartridge::{Cartridge, VirtualCartridge};
-use gameboy::joypad::Joypad;
-use gameboy::debugger::{Debugger, DebuggerInterface};
-use gameboy::cpu::interrupts::Interrupt;
-use gameboy::oam_dma::{OamDmaState, OamDmaController};
-use gameboy::serial::Serial;
-pub use gameboy::joypad::Key;
-pub use gameboy::mode::Mode;
+use crate::gameboy::mmu::Mmu;
+use crate::gameboy::cpu::CPU;
+use crate::gameboy::cpu::registers::Register;
+use crate::gameboy::ppu::PPU;
+use crate::gameboy::ppu::dmg_ppu::DmgPpu;
+use crate::gameboy::timer::Timer;
+use crate::gameboy::cartridge::{Cartridge, VirtualCartridge};
+use crate::gameboy::joypad::Joypad;
+use crate::gameboy::debugger::{Debugger, DebuggerInterface};
+use crate::gameboy::cpu::interrupts::Interrupt;
+use crate::gameboy::oam_dma::{OamDmaState, OamDmaController};
+use crate::gameboy::serial::Serial;
+pub use crate::gameboy::joypad::Key;
+pub use crate::gameboy::mode::Mode;
 
 const IO_SIZE: usize = 128;
 
@@ -149,7 +149,7 @@ impl Gameboy {
 
 	/// Emulate a variable number of t cycles (usually 4 at a time)
 	fn emulate_hardware(&mut self, mut t_cycles: usize) {
-		use gameboy::cpu::interrupts::InterruptLine;
+		use crate::gameboy::cpu::interrupts::InterruptLine;
 
 		while t_cycles > 0 {
 			self.service_oam_dma_transfer();
@@ -295,7 +295,7 @@ impl Gameboy {
 	}
 
 	// experimental save state api
-	pub fn save_state(&self) -> Result<Vec<u8>, Box<Error>> {
+	pub fn save_state(&self) -> Result<Vec<u8>, Box<dyn Error>> {
 		use bincode::serialize_into;
 		use flate2::write::DeflateEncoder;
 		use flate2::Compression;

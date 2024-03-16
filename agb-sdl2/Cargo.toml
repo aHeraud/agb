@@ -1,10 +1,13 @@
 [package]
 name = "agb-sdl2"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Achille <achille@heraud.xyz>"]
+repository = "https://github.com/aHeraud/agb"
+edition = "2021"
+license = "MIT"
 
 [dependencies]
 agb-core = { path = "../core" }
-sdl2 = "0.29.1"
-image = "0.10.4"
-clap = "2.30.0"
+sdl2 = { version = "0.36.0", features = ["unsafe_textures"] }
+image = "0.25.0"
+clap = { version = "4.5.3", features = ["derive"] }

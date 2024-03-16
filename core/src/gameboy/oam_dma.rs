@@ -1,4 +1,4 @@
-use ::gameboy::Gameboy;
+use crate::gameboy::Gameboy;
 
 /// Holds the state of the oam dma controller.
 /// When a value is written to $FF46, it begins a dma transfer that copies 0xA0 bytes to the range 0xFE00 - 0xFE9F.
@@ -79,9 +79,9 @@ impl OamDmaState {
 	pub fn should_block_cpu_access(&self, address: u16) -> bool {
 		if let Some(src) = self.current_src_address() {
 			match address {
-				0...0x7FFF | 0xA000...0xFDFF | 0xFF00...0xFF7F => (src < 0x8000) || (src >= 0xA000 && src < 0xFE00) || (src >= 0xFF00 && src < 0xFF7F),
-				0x8000...0x9FFF => src >= 0x8000 && src < 0xA000, //vram conflict
-				0xFE00...0xFE9F => true, // oam dma is always writing to oam, so cpu can never access it (except during first M-Cycle of oam dma)
+				0..=0x7FFF | 0xA000..=0xFDFF | 0xFF00..=0xFF7F => (src < 0x8000) || (src >= 0xA000 && src < 0xFE00) || (src >= 0xFF00 && src < 0xFF7F),
+				0x8000..=0x9FFF => src >= 0x8000 && src < 0xA000, //vram conflict
+				0xFE00..=0xFE9F => true, // oam dma is always writing to oam, so cpu can never access it (except during first M-Cycle of oam dma)
 				_ => false
 			}
 		}
@@ -112,7 +112,7 @@ impl OamDmaController for Gameboy {
 	}
 
 	fn service_oam_dma_transfer(&mut self) {
-		use gameboy::mmu::Mmu;
+		use crate::gameboy::mmu::Mmu;
 		if !self.cpu.halt && self.oam_dma_state.active {
 			if self.oam_dma_state.current_cycle >= 4 && self.oam_dma_state.current_cycle <= 644 {
 				if self.oam_dma_state.current_cycle % 4 == 0 {

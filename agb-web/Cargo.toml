@@ -1,15 +1,16 @@
 [package]
 name = "agb-web"
-version = "0.1.0"
-authors = ["Achille Heraud <achille@heraud.xyz>"]
+version = "0.1.1"
+authors = ["Achille Heraud <achille@heraud.io>"]
 repository = "https://github.com/aHeraud/agb"
+edition = "2021"
 license = "MIT"
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-lazy_static = "1.3.0"
-wasm-bindgen = "0.2.37"
-web-sys = { version = "0.3.14", features = ["CanvasRenderingContext2d", "ImageData"] }
-agb-core = {path = "../core"}
+lazy_static = "1.4.0"
+wasm-bindgen = "0.2.92"
+web-sys = { version = "0.3.69", features = ["CanvasRenderingContext2d", "ImageData"] }
+agb-core = { path = "../core" }

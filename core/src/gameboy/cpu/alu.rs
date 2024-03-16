@@ -67,7 +67,7 @@ pub fn and(register: u8, other: u8, flags: &mut u8) -> u8 {
 ///The resulting value of the flags register is: Z 0 0 0
 pub fn xor(register: u8, other: u8, flags: &mut u8) -> u8 {
 	let result: u16 = (register ^ other) as u16;
-	*flags = !(((result & 0x007F) + 0x007F) | result) as u8 & ZERO_FLAG_MASK;;
+	*flags = !(((result & 0x007F) + 0x007F) | result) as u8 & ZERO_FLAG_MASK;
 	result as u8
 }
 

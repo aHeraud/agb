@@ -1,8 +1,8 @@
-use gameboy::Gameboy;
+use crate::gameboy::Gameboy;
 
-use gameboy::{WRAM_BANK_SIZE, WRAM_NUM_BANKS};
-use gameboy::cartridge::Cartridge;
-use gameboy::ppu::PPU;
+use crate::gameboy::WRAM_BANK_SIZE;
+use crate::gameboy::cartridge::Cartridge;
+use crate::gameboy::ppu::PPU;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum MemoryRegion {
@@ -13,17 +13,17 @@ impl MemoryRegion {
 	/// Map a physical address to a memory region and offset
 	pub fn map_address(address: u16) -> (MemoryRegion, u16) {
 		match address {
-			0x0000...0x7FFF => (MemoryRegion::CartridgeRom, address),
-			0x8000...0x9FFF => (MemoryRegion::Vram, address - 0x8000),
-			0xA000...0xBFFF => (MemoryRegion::CartridgeRam, address - 0xA000),
-			0xC000...0xDFFF => (MemoryRegion::Wram, address - 0xC000),
-			0xE000...0xFDFF => (MemoryRegion::Wram, address - 0xE000), //WRAM Mirror
-			0xFE00...0xFE9F => (MemoryRegion::Oam, address - 0xFE00),
-			0xFEA0...0xFEFF => (MemoryRegion::Unmapped, 0),
-			0xFF00...0xFF7F => (MemoryRegion::Io, address - 0xFF00),
-			0xFF80...0xFFFE => (MemoryRegion::Hram, address - 0xFF80),
+			0x0000..=0x7FFF => (MemoryRegion::CartridgeRom, address),
+			0x8000..=0x9FFF => (MemoryRegion::Vram, address - 0x8000),
+			0xA000..=0xBFFF => (MemoryRegion::CartridgeRam, address - 0xA000),
+			0xC000..=0xDFFF => (MemoryRegion::Wram, address - 0xC000),
+			0xE000..=0xFDFF => (MemoryRegion::Wram, address - 0xE000), //WRAM Mirror
+			0xFE00..=0xFE9F => (MemoryRegion::Oam, address - 0xFE00),
+			0xFEA0..=0xFEFF => (MemoryRegion::Unmapped, 0),
+			0xFF00..=0xFF7F => (MemoryRegion::Io, address - 0xFF00),
+			0xFF80..=0xFFFE => (MemoryRegion::Hram, address - 0xFF80),
 			0xFFFF => (MemoryRegion::Ier, 0),
-			_ => panic!("this will never happen")
+			_ => unreachable!(),
 		}
 	}
 }
@@ -39,8 +39,8 @@ impl MmuHelpers for Gameboy {
 	fn read_byte_wram(&self, offset: u16) -> u8 {
 		let selected_wram_bank = 1;	//TODO: wram banks
 		match offset {
-			0x0000...0x0FFF => self.wram[offset as usize],
-			0x1000...0x1FFF => self.wram[(offset - 0x1000) as usize + (WRAM_BANK_SIZE * selected_wram_bank) as usize],
+			0x0000..=0x0FFF => self.wram[offset as usize],
+			0x1000..=0x1FFF => self.wram[(offset - 0x1000) as usize + (WRAM_BANK_SIZE * selected_wram_bank) as usize],
 			_ => panic!("read_byte_wram - invalid offset (must be in the range [0, 0x1FFF]")
 		}
 	}
@@ -48,15 +48,15 @@ impl MmuHelpers for Gameboy {
 	fn write_byte_wram(&mut self, offset: u16, value: u8) {
 		let selected_wram_bank = 1;	//TODO: wram banks
 		match offset {
-			0x0000...0x0FFF => self.wram[offset as usize] = value,
-			0x1000...0x1FFF => self.wram[(offset - 0x1000) as usize + (WRAM_BANK_SIZE * selected_wram_bank) as usize] = value,
+			0x0000..=0x0FFF => self.wram[offset as usize] = value,
+			0x1000..=0x1FFF => self.wram[(offset - 0x1000) as usize + (WRAM_BANK_SIZE * selected_wram_bank)] = value,
 			_ => panic!("write_byte_wram - invalid offset (must be in the range [0, 0x1FFF]")
 		};
 	}
 
 	fn read_byte_io(&self, offset: u16) -> u8 {
-		use gameboy::ppu::PpuIoRegister;
-		use gameboy::timer::TimerRegister;
+		use crate::gameboy::ppu::PpuIoRegister;
+		use crate::gameboy::timer::TimerRegister;
 
 		assert!(offset <= 0x7F);
 		if let Some(register) = PpuIoRegister::map_address(offset + 0xFF00) {
@@ -78,9 +78,9 @@ impl MmuHelpers for Gameboy {
 	}
 
 	fn write_byte_io(&mut self, offset: u16, value: u8) {
-		use gameboy::ppu::PpuIoRegister;
-		use gameboy::timer::TimerRegister;
-		use gameboy::oam_dma::OamDmaController;
+		use crate::gameboy::ppu::PpuIoRegister;
+		use crate::gameboy::timer::TimerRegister;
+		use crate::gameboy::oam_dma::OamDmaController;
 
 		assert!(offset <= 0x7F);
 		if let Some(register) = PpuIoRegister::map_address(offset + 0xFF00) {

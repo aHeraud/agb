@@ -1,6 +1,6 @@
 mod square;
 
-use gameboy::apu::square::SquareChannel;
+use crate::gameboy::apu::square::SquareChannel;
 
 const AUDIO_BUFFER_LENGTH: usize = 8192;
 
@@ -81,7 +81,7 @@ impl APU {
 	///Panics if address is out of range
 	pub fn write_to_sound_registers(&mut self, io: &mut[u8], address: u16, value: u8) {
 		match address {
-			0xFF10...0xFF3F => {
+			0xFF10..=0xFF3F => {
 				io[(address as usize) - 0xFF10] = value;
 				match address {
 					/* Square 1 */
@@ -149,7 +149,7 @@ impl APU {
 		};
 	}
 
-	///Read from the sound registers (0xFF10...0xFF35)
+	///Read from the sound registers (0xFF10..=0xFF35)
 	pub fn read_from_sound_registers(&self, io: &[u8], address: u16) -> u8 {
 		/* TODO */
 		match address {

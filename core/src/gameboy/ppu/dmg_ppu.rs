@@ -1,7 +1,7 @@
 use std::num::Wrapping;
 
 use super::{PPU, VRAM_BANK_SIZE, VRAM_NUM_BANKS_DMG, OAM_SIZE, WIDTH, HEIGHT, PpuMode, Bitmap, PpuIoRegister, TileDataAddress, Sprite, SpritePalette, SpritePriority, framebuffer::FrameBuffer};
-use gameboy::cpu::interrupts::{Interrupt, InterruptLine};
+use crate::gameboy::cpu::interrupts::{Interrupt, InterruptLine};
 
 /* RGBA shades for dmg */
 #[allow(dead_code)]

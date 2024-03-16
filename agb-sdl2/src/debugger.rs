@@ -7,6 +7,7 @@ use agb_core::gameboy::debugger::{Breakpoint, DebuggerInterface, AccessType};
 use super::{parse_u16, parse_u8, parse_usize};
 
 use image;
+use image::ImageEncoder;
 
 pub fn debug(input: String, gameboy: &mut Gameboy, paused: &mut bool, state: &mut Option<Vec<u8>>) {
 	let mut command = input.trim().split_whitespace();
@@ -223,8 +224,8 @@ pub fn dump_tiles(command: &mut SplitWhitespace, gameboy: &mut Gameboy) {
 				buffer.push((val >> 8) as u8);
 				buffer.push((val & 0xFF) as u8);
 			}
-			let encoder = image::png::PNGEncoder::new(file);
-			match encoder.encode(buffer.as_slice(), raw.width as u32, raw.height as u32, image::ColorType::RGBA(8)) {
+			let encoder = image::codecs::png::PngEncoder::new(file);
+			match encoder.write_image(buffer.as_slice(), raw.width as u32, raw.height as u32, image::ExtendedColorType::Rgba8) {
 				Ok(_) => {},
 				Err(_) => println!("failed to save tile data to disk")
 			};
@@ -256,8 +257,8 @@ pub fn dump_bg(command: &mut SplitWhitespace, gameboy: &mut Gameboy) {
 				buffer.push((val >> 8) as u8);
 				buffer.push((val & 0xFF) as u8);
 			}
-			let encoder = image::png::PNGEncoder::new(file);
-			match encoder.encode(buffer.as_slice(), raw.width as u32, raw.height as u32, image::ColorType::RGBA(8)) {
+			let encoder = image::codecs::png::PngEncoder::new(file);
+			match encoder.write_image(buffer.as_slice(), raw.width as u32, raw.height as u32, image::ExtendedColorType::Rgba8) {
 				Ok(_) => {},
 				Err(_) => println!("failed to save tile data to disk")
 			};
@@ -286,7 +287,6 @@ pub fn assembly(gameboy: &mut Gameboy) {
 }
 
 fn save_state(gameboy: &mut Gameboy, command: &mut SplitWhitespace, state: &mut Option<Vec<u8>>) {
-	use std::fs::File;
 	use std::io::Write;
 
 	match gameboy.save_state() {
@@ -308,7 +308,6 @@ fn save_state(gameboy: &mut Gameboy, command: &mut SplitWhitespace, state: &mut 
 }
 
 fn load_state(gameboy: &mut Gameboy, command: &mut SplitWhitespace, state: &mut Option<Vec<u8>>) {
-	use std::fs::File;
 	use std::io::{Cursor, BufReader};
 
 	// TODO: verify the rom that is loaded matches the rom that the state was saved with
@@ -329,8 +328,8 @@ fn load_state(gameboy: &mut Gameboy, command: &mut SplitWhitespace, state: &mut 
 	}
 	else if let Some(s) = state {
 		// load last saved state
-		let mut cursor = Cursor::new(s);
-		let mut reader = BufReader::new(cursor);
+		let cursor = Cursor::new(s);
+		let reader = BufReader::new(cursor);
 		if let Err(e) = gameboy.load_state(reader) {
 			println!("Failed to load state: {}", e);
 		}

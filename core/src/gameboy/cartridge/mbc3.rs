@@ -1,7 +1,6 @@
 use std::cell::Cell;
-use gameboy::cartridge::{ROM_BANK_SIZE, RAM_BANK_SIZE};
+use crate::gameboy::cartridge::{ROM_BANK_SIZE, RAM_BANK_SIZE};
 use super::MemoryBankController;
-use time;
 
 /* What happens if you play at a different speed, the rtc should reflect that... */
 /* Can you write to the rtc registers? If you write while there is an rtc value latched does it change the latched value or the real value? */
@@ -49,7 +48,7 @@ impl Duration {
 #[derive(Clone, Copy, Debug)]
 #[derive(Serialize, Deserialize)]
 pub struct RTC {
-	last: i64, //the last time the timer was updated (unix timestamp)
+	last: u64, //the last time the timer was updated (unix timestamp)
 	duration: Duration,   //the value of the rtc as of the last time update was called
 	latched: Option<Duration>, //the latched duration (if any)
 	halt: bool,
@@ -59,7 +58,7 @@ pub struct RTC {
 impl RTC {
 	pub fn new() -> RTC {
 		RTC {
-			last: time::now_utc().to_timespec().sec,
+			last: std::time::UNIX_EPOCH.elapsed().unwrap().as_secs(),
 			duration: Duration::new(),
 			latched: None,
 			halt: false, //if the rtc is halted, the duration isn't updated in the update method
@@ -68,7 +67,7 @@ impl RTC {
 	}
 
 	pub fn update(&mut self) {
-		let time = time::now_utc().to_timespec().sec; //current unix timestamp
+		let time = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs(); //current unix timestamp
 		let delta = self.last - time;
 		if delta > 0 { //if now is before (or the same) the last time it was updated then something has gone wrong
 			self.last = time;
@@ -212,7 +211,7 @@ impl MBC3 {
 impl MemoryBankController for MBC3 {
 	fn read_byte_rom(&self, rom: &Box<[u8]>, rom_size: usize, offset: u16) -> u8 {
 		if offset < 0x4000 {
-			//0...0x4000 is permanately mapped to bank 0
+			//0..=0x4000 is permanately mapped to bank 0
 			if (offset as usize) < rom_size {
 				rom[offset as usize]
 			}
@@ -234,7 +233,7 @@ impl MemoryBankController for MBC3 {
 	fn read_byte_ram(&self, ram: &Box<[u8]>, ram_size: usize, offset: u16) -> u8 {
 		if self.ram_timer_enable {
 			match self.ram_bank {
-				0...3 => {
+				0..=3 => {
 					let bank_offset = RAM_BANK_SIZE * self.ram_bank as usize;
 					if (bank_offset + offset as usize) < ram_size {
 						ram[bank_offset + offset as usize]
@@ -243,7 +242,7 @@ impl MemoryBankController for MBC3 {
 						0xFF
 					}
 				},
-				0x8...0xC => {
+				0x8..=0xC => {
 					if let Some(rtc_cell) = self.rtc.as_ref() {
 						let mut rtc = rtc_cell.get();
 						rtc.update();
@@ -272,16 +271,16 @@ impl MemoryBankController for MBC3 {
 	fn write_byte_rom(&mut self, address: u16, value: u8) {
 		/* Writing to the rom sets internal mbc registers */
 		match address {
-			0...0x1FFF => self.ram_timer_enable = value == 0x0A,
-			0x2000...0x3FFF => self.rom_bank = value & 0x7F,
-			0x4000...0x5FFF => {
+			0..=0x1FFF => self.ram_timer_enable = value == 0x0A,
+			0x2000..=0x3FFF => self.rom_bank = value & 0x7F,
+			0x4000..=0x5FFF => {
 				/* Select ram bank or a rtc register: 0-3 are ram banks, 8-Ch are rtc registers */
 				match value {
-					0...3 | 8...0xC => self.ram_bank = value,
+					0..=3 | 8..=0xC => self.ram_bank = value,
 					_ => self.ram_bank = 0
 				}
 			},
-			0x6000...0x7FFF => {
+			0x6000..=0x7FFF => {
 				/* latch clock data (write 00h then 01h) */
 				if let Some(rtc_cell) = self.rtc.as_mut() {
 					let rtc = rtc_cell.get_mut();
@@ -294,20 +293,20 @@ impl MemoryBankController for MBC3 {
 				}
 				self.latch_written = Some(value);
 			},
-			_ => {/* Cartridge memory is only from 0h...7FFFh, this isn't a valid address */}
+			_ => {/* Cartridge memory is only from 0h..=7FFFh, this isn't a valid address */}
 		}
 	}
 
 	fn write_byte_ram(&mut self, ram: &mut Box<[u8]>, ram_size: usize, offset: u16, value: u8) {
 		if self.ram_timer_enable {
 			match self.ram_bank {
-				0...3 => {
+				0..=3 => {
 					let bank_offset = RAM_BANK_SIZE * self.ram_bank as usize;
 					if (bank_offset + offset as usize) < ram_size {
 						ram[bank_offset + offset as usize] = value;
 					}
 				},
-				8...0xC => {
+				8..=0xC => {
 					/* Write to rtc registers */
 					if let Some(rtc_cell) = self.rtc.as_mut() {
 						let mut rtc = rtc_cell.get();

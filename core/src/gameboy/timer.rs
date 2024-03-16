@@ -1,5 +1,5 @@
-use gameboy::cpu::interrupts::{Interrupt, InterruptLine};
-use gameboy::Mode;
+use crate::gameboy::cpu::interrupts::{Interrupt, InterruptLine};
+use crate::gameboy::Mode;
 
 const FREQ: [u16; 4] = [512, 8, 32, 128];
 

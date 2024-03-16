@@ -147,12 +147,12 @@ impl APU {
 					//TODO
 				}
 			}
-			0xFF20...0xFF35 => { /* TODO */ },
+			0xFF20..=0xFF35 => { /* TODO */ },
 			_ => panic!("Invalid address, address must be in the range [0xFF10 - 0xFF3F]."),
 		}
 	}
 
-	///Read from the sound registers (0xFF10...0xFF35)
+	///Read from the sound registers (0xFF10..=0xFF35)
 	pub fn read_from_sound_registers(address: u16) -> u8 {
 		/* TODO */
 		match address {

@@ -1,4 +1,4 @@
-use gameboy::cpu::interrupts::InterruptLine;
+use crate::gameboy::cpu::interrupts::InterruptLine;
 
 mod framebuffer;
 pub mod dmg_ppu;

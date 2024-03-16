@@ -1,5 +1,5 @@
 use std::sync::mpsc::{Sender, Receiver, channel};
-use ::gameboy::cpu::interrupts::{InterruptLine, Interrupt};
+use crate::gameboy::cpu::interrupts::{InterruptLine, Interrupt};
 
 //pub type SerialCallback = (FnMut(u8) -> u8) + Send;
 
@@ -32,7 +32,7 @@ pub struct Serial {
 	/// Counts how many 4MHz cycles since the last bit has been shifted out
 	current_bit_cycles: usize,
 
-	/// Counts how many bits have been shifted during the current transfer (0...8)
+	/// Counts how many bits have been shifted during the current transfer (0..=8)
 	bits_shifted: u8,
 
 	/// Stores bits shifted out during the current transfer so they can all be sent at once.
